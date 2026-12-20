@@ -1,0 +1,21 @@
+replicaCount: 2
+image:
+  repository: itmo-wine-serve
+  tag: base
+  pullPolicy: IfNotPresent
+modelImage:
+  repository: itmo-wine-serve
+  tag: v1
+config:
+  version: wine-v1
+  maxBatch: "64"
+secretName: wine-api-secret
+persistence:
+  size: 128Mi
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

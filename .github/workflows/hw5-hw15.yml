@@ -1,0 +1,157 @@
+name: Проверки ДЗ №1–15
+on:
+  push:
+    paths:
+      - "HW[1-4]/**"
+      - "HW[5-9]/**"
+      - "HW1[0-5]/**"
+      - ".github/workflows/hw5-hw15.yml"
+  pull_request:
+    paths:
+      - "HW[1-4]/**"
+      - "HW[5-9]/**"
+      - "HW1[0-5]/**"
+      - ".github/workflows/hw5-hw15.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Установка PyTorch для CPU
+        run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Установка зависимостей для тестов
+        run: |
+          python -m pip install "numpy>=1.26,<3" "scikit-learn>=1.5,<2" \
+            "fastapi>=0.115,<1" "uvicorn>=0.30,<1" "httpx>=0.27,<1" \
+            "PyYAML>=6,<7" "pytest>=8,<10" "onnx>=1.16,<2" "onnxruntime>=1.19,<2"
+      - name: Тестирование каждой работы
+        shell: bash
+        env:
+          OMP_NUM_THREADS: "2"
+          MKL_NUM_THREADS: "2"
+          OPENBLAS_NUM_THREADS: "2"
+        run: |
+          set -euo pipefail
+          for number in {5..15}; do
+            echo "::group::HW${number}"
+            (cd "HW${number}" && PYTHONPATH=src python -m pytest -q)
+            echo "::endgroup::"
+          done
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверка конфигураций Compose
+        run: |
+          for hw in HW9 HW10; do
+            (cd "$hw" && docker compose config --quiet)
+          done
+          (cd HW10 && docker compose -f compose.yaml -f compose.gpu.yaml config --quiet)
+          (cd HW15 && docker compose config --quiet)
+      - name: Сборка образа сервиса
+        run: docker build -f HW8/docker/Dockerfile.serve -t itmo-wine-serve:ci HW8
+  helm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.2
+      - name: Проверка шаблонов Helm
+        run: |
+          helm lint HW14/helm/wine-api
+          helm template wine HW14/helm/wine-api -f HW14/helm/wine-api/values-stage.yaml > /dev/null
+          helm template wine HW14/helm/wine-api -f HW14/helm/wine-api/values-production.yaml > /dev/null
+
+  python-basics:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [HW1, HW4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Установка зависимостей
+        working-directory: ${{ matrix.folder }}
+        run: uv sync
+      - name: Проверка стиля и типов
+        working-directory: ${{ matrix.folder }}
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run ty check
+      - name: Запуск тестов
+        working-directory: ${{ matrix.folder }}
+        run: uv run pytest -q
+
+  git-basics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Тесты ДЗ №2
+        working-directory: HW2
+        run: python -m unittest discover -s tests -v
+
+  kubernetes-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.2
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: wine-itmo
+      - name: Обучение и экспорт ONNX
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "numpy>=1.26,<3" "scikit-learn>=1.5,<2" "onnx>=1.16,<2" "onnxruntime>=1.19,<2"
+          for hw in HW11 HW12 HW14; do
+            (cd "$hw" && PYTHONPATH=src python -m wine_mlops.core train --device cpu --onnx artifacts/wine.onnx)
+          done
+      - name: Развёртывание HW11, HW12 и HW14
+        shell: bash
+        run: bash HW14/scripts/check_cluster.sh
+      - name: Диагностика кластера
+        if: always()
+        run: |
+          kubectl get pods,deployments,pvc -A
+          kubectl get events -A --sort-by=.lastTimestamp | tail -80
+
+  airflow-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: HW15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Запуск Airflow и проверка планировщика
+        run: bash scripts/check_airflow.sh
+      - name: Журнал Airflow
+        if: always()
+        run: docker compose logs --tail=100 airflow
+      - name: Остановка Airflow
+        if: always()
+        run: docker compose down -v

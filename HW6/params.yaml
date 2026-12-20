@@ -1,0 +1,6 @@
+data:
+  seed: 42
+train:
+  epochs: 8
+  lr: 0.01
+  hidden: 24

@@ -1,0 +1,4 @@
+replicaCount: 1
+config:
+  version: stage
+  maxBatch: "16"

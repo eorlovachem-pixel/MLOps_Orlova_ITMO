@@ -1,0 +1,8 @@
+namespace: wine-itmo
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - quota.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml

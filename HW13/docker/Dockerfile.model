@@ -1,0 +1,3 @@
+FROM itmo-wine-serve:base
+COPY artifacts/wine.onnx /models/wine.onnx
+COPY artifacts/metadata.json /models/metadata.json

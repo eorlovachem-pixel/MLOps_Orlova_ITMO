@@ -1,0 +1,16 @@
+name: itmo-wine-airflow
+services:
+  airflow:
+    image: apache/airflow:2.11.0-python3.12
+    command: standalone
+    user: "${AIRFLOW_UID:-50000}:0"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW_CONN_FS_DEFAULT: "fs://?path=%2Fopt%2Fairflow%2Fstorage%2Finput"
+      PYTHONPATH: /opt/airflow/src
+    volumes:
+      - ./dags:/opt/airflow/dags:ro
+      - ./src:/opt/airflow/src:ro
+      - ./storage:/opt/airflow/storage
+    ports:
+      - "127.0.0.1:8080:8080"

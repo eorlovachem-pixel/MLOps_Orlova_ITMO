@@ -1,0 +1,44 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: uv run python -m wine_mlops.stages prepare
+    deps:
+    - path: src/wine_mlops/stages.py
+      hash: md5
+      md5: d8095fa1eed54b9aebee8b84dd389589
+      size: 1196
+    outs:
+    - path: data/wine.csv
+      hash: md5
+      md5: f97c9a2f8a974327dd3da079c3c8e0ff
+      size: 12312
+  train:
+    cmd: uv run python -m wine_mlops.stages train
+    deps:
+    - path: data/wine.csv
+      hash: md5
+      md5: f97c9a2f8a974327dd3da079c3c8e0ff
+      size: 12312
+    - path: src/wine_mlops/core.py
+      hash: md5
+      md5: da16f613ac1519073be157365e13a256
+      size: 7446
+    - path: src/wine_mlops/stages.py
+      hash: md5
+      md5: d8095fa1eed54b9aebee8b84dd389589
+      size: 1196
+    params:
+      params.yaml:
+        data.seed: 42
+        train.epochs: 8
+        train.hidden: 24
+        train.lr: 0.01
+    outs:
+    - path: artifacts/metrics.json
+      hash: md5
+      md5: a23a6263182344b5da45032ca4be839b
+      size: 168
+    - path: artifacts/model.pt
+      hash: md5
+      md5: 20206d4b046b3a214afe9cc30e69f623
+      size: 4413

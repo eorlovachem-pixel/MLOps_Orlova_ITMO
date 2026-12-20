@@ -1,0 +1,7 @@
+services:
+  train:
+    gpus: all
+    command: ["python", "-m", "wine_mlops.core", "train", "--device", "cuda", "--output", "/models/model.pt", "--onnx", "/models/wine.onnx"]
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility

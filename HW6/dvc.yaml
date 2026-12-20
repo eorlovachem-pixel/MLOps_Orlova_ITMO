@@ -1,0 +1,23 @@
+stages:
+  prepare:
+    cmd: uv run python -m wine_mlops.stages prepare
+    deps:
+      - src/wine_mlops/stages.py
+    outs:
+      - data/wine.csv
+  train:
+    cmd: uv run python -m wine_mlops.stages train
+    deps:
+      - data/wine.csv
+      - src/wine_mlops/core.py
+      - src/wine_mlops/stages.py
+    params:
+      - data.seed
+      - train.epochs
+      - train.lr
+      - train.hidden
+    outs:
+      - artifacts/model.pt
+    metrics:
+      - artifacts/metrics.json:
+          cache: false
