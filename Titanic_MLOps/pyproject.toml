@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "titanic-mlops-study"
+version = "0.1.0"
+description = "Воспроизводимый ML-проект на базе Titanic Data Science Solutions"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "joblib>=1.3,<2",
+    "pandas>=2.2,<3",
+    "scikit-learn>=1.5,<2",
+    "PyYAML>=6,<7",
+]
+
+[project.optional-dependencies]
+api = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1"]
+tracking = ["mlflow>=2.18,<4"]
+notebook = ["ipykernel>=6.29,<8", "nbformat>=5,<6"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "httpx>=0.27,<1", "ruff>=0.9,<1"]
+
+[project.scripts]
+titanic-mlops = "titanic_mlops.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+exclude = ["notebooks/upstream_titanic-data-science-solutions.ipynb"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

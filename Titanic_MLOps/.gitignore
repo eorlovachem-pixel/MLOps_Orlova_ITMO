@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.coverage
+.kaggle/
+.env
+*.log
+# Kaggle files are downloaded after accepting competition rules.
+data/raw/*.csv
+# Generated artifacts
+artifacts/*
+!artifacts/.gitkeep
+reports/*
+!reports/.gitkeep
+mlruns/
+.dvc/cache/
+.dvc/tmp/

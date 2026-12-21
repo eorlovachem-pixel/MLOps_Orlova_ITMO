@@ -1,0 +1,6 @@
+model:
+  n_estimators: 100
+  max_depth: 5
+  random_state: 1
+validation:
+  test_size: 0.25
